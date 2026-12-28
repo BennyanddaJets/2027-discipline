@@ -148,7 +148,7 @@ const signOutButton = document.getElementById('signOutButton');
 
 function updateAccountUI() {
   emailArea.classList.toggle('hidden', !!currentUser);
-  syncButton.disabled = !currentUser;'
+  syncButton.disabled = !currentUser;
   loadCloudButton.disabled = !currentUser;
   signOutButton.hidden = !currentUser;
 
