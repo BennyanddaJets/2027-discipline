@@ -127,6 +127,189 @@ generateCoach.onclick=renderCoach;copyCoach.onclick=()=>{renderCoach();let t=coa
 exportData.onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='2027-discipline-backup.json';a.click();URL.revokeObjectURL(a.href)};
 importButton.onclick=()=>importFile.click();importFile.onchange=async()=>{try{let x=JSON.parse(await importFile.files[0].text());if(!x||typeof x!=='object'||!x.days||!Array.isArray(x.runs))throw Error();db=x;save();toast('Backup imported')}catch(e){alert('Could not import this backup file.')}};
 clearData.onclick=()=>{if(confirm('Permanently delete all locally saved 2027 app data? Export a backup first if you want to keep it.')){localStorage.removeItem(KEY);db=load();save();toast('App data cleared')}};
+
+/* ===== SUPABASE CLOUD SYNC ===== */
+
+const supabaseClient = window.supabase.createClient(
+  window.SUPABASE_CONFIG.url,
+  window.SUPABASE_CONFIG.publishableKey
+);
+
+let currentUser = null;
+let cloudSaveTimer = null;
+let loadingCloud = false;
+
+const authStatus = document.getElementById('authStatus');
+const emailArea = document.getElementById('emailArea');
+const syncButton = document.getElementById('syncButton');
+const signOutButton = document.getElementById('signOutButton');
+
+function updateAccountUI() {
+  emailArea.classList.toggle('hidden', !!currentUser);
+  syncButton.disabled = !currentUser;
+  signOutButton.hidden = !currentUser;
+
+  if (currentUser) {
+    authStatus.textContent = 'Signed in as ' + currentUser.email;
+  } else {
+    authStatus.textContent = 'Not signed in. Sign in to sync your data.';
+  }
+}
+
+function scheduleCloudSave() {
+  if (!currentUser || loadingCloud) return;
+
+  clearTimeout(cloudSaveTimer);
+
+  cloudSaveTimer = setTimeout(() => {
+    syncToCloud(false);
+  }, 1500);
+}
+
+async function syncToCloud(showMessage = true) {
+  if (!currentUser) {
+    if (showMessage) toast('Please sign in first');
+    return;
+  }
+
+  syncButton.disabled = true;
+  authStatus.textContent = 'Syncing your progress...';
+
+  const { error } = await supabaseClient
+    .from('user_data')
+    .upsert({
+      user_id: currentUser.id,
+      data: db,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id' });
+
+  syncButton.disabled = false;
+
+  if (error) {
+    authStatus.textContent = 'Sync error: ' + error.message;
+    return;
+  }
+
+  authStatus.textContent = 'Signed in · Cloud backup updated';
+
+  if (showMessage) toast('Cloud backup updated!');
+}
+
+async function loadCloudData() {
+  if (!currentUser || loadingCloud) return;
+
+  loadingCloud = true;
+  authStatus.textContent = 'Checking cloud backup...';
+
+  try {
+    const { data, error } = await supabaseClient
+      .from('user_data')
+      .select('data')
+      .eq('user_id', currentUser.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (data && data.data) {
+      const cloudData = data.data;
+
+      if (JSON.stringify(db) !== JSON.stringify(cloudData)) {
+        const useCloud = confirm(
+          'A cloud backup exists. Press OK to load it onto this device. Press Cancel to upload this device’s current data instead.'
+        );
+
+        if (useCloud) {
+          db = cloudData;
+          localStorage.setItem(KEY, JSON.stringify(db));
+          renderAll();
+          authStatus.textContent = 'Cloud backup loaded successfully!';
+        } else {
+          loadingCloud = false;
+          await syncToCloud(false);
+          return;
+        }
+      } else {
+        authStatus.textContent = 'Your device matches your cloud backup.';
+      }
+    } else {
+      loadingCloud = false;
+      await syncToCloud(false);
+      return;
+    }
+  } catch (error) {
+    authStatus.textContent = 'Cloud error: ' + error.message;
+  }
+
+  loadingCloud = false;
+}
+
+document.getElementById('sendLogin').onclick = async () => {
+  const email = document.getElementById('authEmail').value.trim();
+
+  if (!email) {
+    authStatus.textContent = 'Enter your email address first.';
+    return;
+  }
+
+  const button = document.getElementById('sendLogin');
+  button.disabled = true;
+  authStatus.textContent = 'Sending sign-in link...';
+
+  const { error } = await supabaseClient.auth.signInWithOtp({
+    email,
+    options: {
+      emailRedirectTo: window.location.origin + window.location.pathname
+    }
+  });
+
+  button.disabled = false;
+
+  authStatus.textContent = error
+    ? 'Error: ' + error.message
+    : 'Check your email for your sign-in link!';
+};
+
+syncButton.onclick = () => syncToCloud(true);
+
+signOutButton.onclick = async () => {
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    authStatus.textContent = error.message;
+    return;
+  }
+
+  currentUser = null;
+  updateAccountUI();
+  toast('Signed out');
+};
+
+/* Restore the login session and load the account */
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  currentUser = session?.user || null;
+  updateAccountUI();
+
+  if (event === 'INITIAL_SESSION' && currentUser) {
+    loadCloudData();
+  }
+
+  if (event === 'SIGNED_IN' && currentUser) {
+    loadCloudData();
+  }
+});
+
+/* Automatically sync whenever the existing app saves */
+const originalSave = save;
+
+save = function() {
+  originalSave();
+  scheduleCloudSave();
+};
+
+updateAccountUI();
+
+/* ===== END CLOUD SYNC ===== */
+
 renderAll();
 // PWA installation and offline support
 let deferredInstallPrompt=null;
