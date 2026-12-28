@@ -19,10 +19,11 @@
     <input type="email" id="authEmail" placeholder="Enter your email">
     <button class="btn primary" id="sendLogin">Send sign-in link</button>
   </div>
-  <div class="row">
-    <button class="btn" id="syncButton" disabled>Sync now</button>
-    <button class="btn danger" id="signOutButton" hidden>Sign out</button>
-  </div>
+<div class="row">
+  <button class="btn" id="syncButton" disabled>Sync now</button>
+  <button class="btn primary" id="loadCloudButton" disabled>Load from Cloud</button>
+  <button class="btn danger" id="signOutButton" hidden>Sign out</button>
+</div>
 </section>
 <section class="hero">
  <div class="card"><div class="eyebrow">2027 · SHOW UP EVERY DAY</div><h2>Build the year<br>you promised yourself.</h2><p class="muted">Small actions. Consistent effort. Real progress.</p><div class="sectionhead"><div><b id="dayStatus">Today's progress</b><p id="dateText">Your daily snapshot</p></div><b id="dailyPct">0%</b></div><div class="progressline"><span id="dailyBar" style="width:0%"></span></div><div class="muted" style="font-size:11px;margin-top:9px">Your habits are saved in this browser on this device.</div></div>
@@ -142,11 +143,13 @@ let loadingCloud = false;
 const authStatus = document.getElementById('authStatus');
 const emailArea = document.getElementById('emailArea');
 const syncButton = document.getElementById('syncButton');
+const loadCloudButton = document.getElementById('loadCloudButton');
 const signOutButton = document.getElementById('signOutButton');
 
 function updateAccountUI() {
   emailArea.classList.toggle('hidden', !!currentUser);
-  syncButton.disabled = !currentUser;
+  syncButton.disabled = !currentUser;'
+  loadCloudButton.disabled = !currentUser;
   signOutButton.hidden = !currentUser;
 
   if (currentUser) {
@@ -242,6 +245,42 @@ async function loadCloudData() {
 
   loadingCloud = false;
 }
+async function loadCloudNow() {
+  if (!currentUser || loadingCloud) return;
+
+  if (!confirm('This will replace this device’s progress with your computer’s cloud backup. Continue?')) {
+    return;
+  }
+
+  loadingCloud = true;
+  loadCloudButton.disabled = true;
+  authStatus.textContent = 'Downloading cloud progress...';
+
+  try {
+    const { data, error } = await supabaseClient
+      .from('user_data')
+      .select('data')
+      .eq('user_id', currentUser.id)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data || !data.data) throw new Error('No cloud backup found.');
+
+    db = data.data;
+    localStorage.setItem(KEY, JSON.stringify(db));
+    renderAll();
+
+    authStatus.textContent = 'Cloud progress downloaded successfully!';
+    toast('Your cloud progress has been loaded!');
+  } catch (error) {
+    authStatus.textContent = 'Download error: ' + error.message;
+  }
+
+  loadingCloud = false;
+  loadCloudButton.disabled = !currentUser;
+}
+
+loadCloudButton.onclick = loadCloudNow;
 
 document.getElementById('sendLogin').onclick = async () => {
   const email = document.getElementById('authEmail').value.trim();
