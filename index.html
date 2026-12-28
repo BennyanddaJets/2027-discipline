@@ -10,6 +10,20 @@
 </style></head>
 <body><main class="app">
 <header class="top"><div class="brand"><div class="logo">27</div><div><div class="eyebrow">PERSONAL OPERATING SYSTEM</div><h1>YEAR OF DISCIPLINE</h1></div></div><div class="row" style="flex:0 0 auto;gap:8px"><button class="btn" id="installApp" hidden>＋ Install app</button><div class="date" id="today"></div></div></header>
+<section class="card" id="accountCard" style="margin-bottom:15px">
+  <div class="eyebrow">CLOUD ACCOUNT</div>
+  <h3>Sync your progress</h3>
+  <p class="muted" id="authStatus">Not signed in. Sign in to sync your data.</p>
+  <div class="field" id="emailArea">
+    <label>Email address</label>
+    <input type="email" id="authEmail" placeholder="Enter your email">
+    <button class="btn primary" id="sendLogin">Send sign-in link</button>
+  </div>
+  <div class="row">
+    <button class="btn" id="syncButton" disabled>Sync now</button>
+    <button class="btn danger" id="signOutButton" hidden>Sign out</button>
+  </div>
+</section>
 <section class="hero">
  <div class="card"><div class="eyebrow">2027 · SHOW UP EVERY DAY</div><h2>Build the year<br>you promised yourself.</h2><p class="muted">Small actions. Consistent effort. Real progress.</p><div class="sectionhead"><div><b id="dayStatus">Today's progress</b><p id="dateText">Your daily snapshot</p></div><b id="dailyPct">0%</b></div><div class="progressline"><span id="dailyBar" style="width:0%"></span></div><div class="muted" style="font-size:11px;margin-top:9px">Your habits are saved in this browser on this device.</div></div>
  <div class="card"><div class="statgrid"><div class="stat"><b id="weekWorkouts">0/4</b><span>WORKOUTS THIS WEEK</span></div><div class="stat"><b id="totalMiles">0.0</b><span>TOTAL MILES RUN</span></div><div class="stat"><b id="pagesTotal">0</b><span>PAGES READ</span></div><div class="stat"><b id="phoneDays">0</b><span>PHONE-GOAL DAYS</span></div></div></div>
