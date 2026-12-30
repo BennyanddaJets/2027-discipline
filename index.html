@@ -37,7 +37,7 @@
  <div class="card habit"><div class="ico o">▶</div><h4>AI YouTube</h4><div class="num" id="todayYoutube">0</div><small>Small step toward launching The Casefile</small><button class="btn" onclick="showTab('youtube')">Open project</button></div>
 </section>
 <nav class="tabs">
- <button class="tab active" data-tab="workout">Workout mode</button><button class="tab" data-tab="running">Running</button><button class="tab" data-tab="analytics">Analytics</button><button class="tab" data-tab="habits">Daily habits</button><button class="tab" data-tab="youtube">YouTube</button><button class="tab" data-tab="coach">AI coach</button><button class="tab" data-tab="settings">Settings & data</button>
+ <button class="tab active" data-tab="workout">Workout mode</button><button class="tab" data-tab="running">Running</button><button class="tab" data-tab="analytics">Analytics</button><button class="tab" data-tab="habits">Daily habits</button><button class="tab" data-tab="youtube">YouTube</button><button class="tab" data-tab="books">Books</button><button class="tab" data-tab="coach">AI coach</button><button class="tab" data-tab="settings">Settings & data</button>
 </nav>
 <section class="view active" id="view-workout">
  <div class="grid2">
@@ -62,6 +62,52 @@
 <section class="view" id="view-habits">
  <div class="grid2"><div class="card"><div class="eyebrow">READING</div><h3>5 pages every night</h3><div class="field"><label>Pages read today</label><input type="number" min="0" id="pagesInput" value="0"></div><button class="btn primary" id="savePages">Save reading</button><p class="muted" style="font-size:12px">Your goal is at least five pages each night. Log the actual number.</p></div><div class="card"><div class="eyebrow">PHONE USE</div><h3>Under 90 minutes</h3><div class="field"><label>Phone screen time today (minutes)</label><input type="number" min="0" id="phoneInput" placeholder="e.g. 74"></div><button class="btn primary" id="savePhone">Save phone time</button><p class="muted" style="font-size:12px">Enter the daily total shown in your device's screen-time settings. This app cannot read phone usage automatically from a browser.</p></div></div>
  <div class="sectionhead"><div><h3>Daily check-in calendar</h3><p>Green = all four daily habits met; amber = some progress.</p></div><input type="month" id="calendarMonth" style="max-width:160px"></div><div class="card"><div class="week" style="margin-bottom:7px"><div class="weekday">SUN</div><div class="weekday">MON</div><div class="weekday">TUE</div><div class="weekday">WED</div><div class="weekday">THU</div><div class="weekday">FRI</div><div class="weekday">SAT</div></div><div class="week" id="calendarGrid"></div></div>
+</section>
+<section class="view" id="view-books">
+  <div class="section-head">
+    <div>
+      <h2>Reading library</h2>
+      <p>Track what you're reading and what you've finished.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Add a book</h3>
+    <div class="form-grid">
+      <label>Book title
+        <input id="book-title" placeholder="Enter book title">
+      </label>
+      <label>Author
+        <input id="book-author" placeholder="Enter author">
+      </label>
+      <label>Total pages
+        <input id="book-total" type="number" min="1" placeholder="Total pages">
+      </label>
+      <label>Current page
+        <input id="book-current" type="number" min="0" placeholder="0">
+      </label>
+    </div>
+    <label class="check-row">
+      <input id="book-philosophy" type="checkbox">
+      Philosophy book
+    </label>
+    <button class="primary" onclick="addBook()">Add to reading list</button>
+  </div>
+
+  <div class="card">
+    <h3>Currently reading</h3>
+    <div id="active-books"></div>
+  </div>
+
+  <div class="card">
+    <h3>Finished books</h3>
+    <div id="finished-books"></div>
+  </div>
+
+  <div class="card">
+    <h3>2027 reading progress</h3>
+    <div id="book-progress"></div>
+  </div>
 </section>
 <section class="view" id="view-youtube">
  <div class="grid2"><div class="card"><div class="eyebrow">CREATOR PROJECT</div><h2 style="margin:6px 0">The Casefile</h2><p class="muted">Your AI-assisted mystery channel. Track the steps that turn the idea into a published channel.</p><div class="progressline"><span id="ytProgress" style="width:0%"></span></div><small class="muted" id="ytProgressText">0 of 6 milestones complete</small><div class="field"><label>Subscribers</label><input type="number" min="0" id="subsInput" value="0"></div><div class="field"><label>Total views</label><input type="number" min="0" id="viewsInput" value="0"></div><button class="btn primary" id="saveYtStats">Save channel stats</button></div><div class="card"><div class="eyebrow">MILESTONES</div><div class="daylist" id="ytMilestones"></div></div></div>
@@ -113,7 +159,107 @@ document.getElementById('resetToday').onclick=()=>{if(confirm('Reset today’s h
 const milestones=['Create channel and branding','Choose and test AI video workflow','Publish first video','Publish 5 videos','Publish 10 videos','Review analytics and improve format'];
 function renderYT(){ytMilestones.innerHTML=milestones.map((m,i)=>`<label class="exercise"><input type="checkbox" data-yt="${i}" ${db.yt.milestones[i]?'checked':''}><span><b>${m}</b></span><span></span></label>`).join('');document.querySelectorAll('[data-yt]').forEach(e=>e.onchange=()=>{db.yt.milestones[+e.dataset.yt]=e.checked;save()});subsInput.value=db.yt.subs||0;viewsInput.value=db.yt.views||0;ytNotes.value=db.yt.notes||'';let n=db.yt.milestones.filter(Boolean).length;ytProgress.style.width=(n/6*100)+'%';ytProgressText.textContent=n+' of 6 milestones complete'}
 document.getElementById('saveYtStats').onclick=()=>{db.yt.subs=+subsInput.value||0;db.yt.views=+viewsInput.value||0;save();toast('Channel stats saved')};document.getElementById('saveYtNotes').onclick=()=>{db.yt.notes=ytNotes.value;save();toast('Notes saved')};
-function renderAll(){let now=new Date(),key=todayKey(),d=dayData(key),wk=currentWeekSessions(),wd=workoutDayForDate(now);today.textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});dateText.textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});weekWorkouts.textContent=wk.filter(s=>s.type!=='friday').length+'/3 + run';totalMiles.textContent=db.runs.reduce((a,r)=>a+r.distance,0).toFixed(1);pagesTotal.textContent=Object.values(db.days).reduce((a,x)=>a+(+x.pages||0),0);phoneDays.textContent=Object.values(db.days).filter(x=>x.phone!==null&&x.phone<90).length;todayWorkout.textContent=d.workout?'Completed':(wd?'Not yet':'Rest day');todayPages.textContent=d.pages||0;todayPhone.textContent=d.phone===null?'—':d.phone+' min';todayYoutube.textContent=d.youtube||0;let pct=[d.workout,d.pages>=5,d.phone!==null&&d.phone<90,(d.youtube||0)>0].filter(Boolean).length*25;dailyPct.textContent=pct+'%';dailyBar.style.width=pct+'%';dayStatus.textContent=pct===100?'All daily goals met':"Today's progress";pagesInput.value=d.pages||0;phoneInput.value=d.phone??'';renderWeek();renderWorkoutHistory();renderYT();renderCalendar();renderAnalytics()}
+// BOOK TRACKER
+db.books = db.books || [];
+
+function addBook(){
+  const title = document.getElementById('book-title').value.trim();
+  const author = document.getElementById('book-author').value.trim();
+  const total = Number(document.getElementById('book-total').value);
+  const current = Number(document.getElementById('book-current').value);
+  const philosophy = document.getElementById('book-philosophy').checked;
+
+  if(!title || !author || !Number.isInteger(total) || total < 1){
+    toast('Enter a title, author and valid page count');
+    return;
+  }
+  if(!Number.isInteger(current) || current < 0 || current > total){
+    toast('Enter a valid current page');
+    return;
+  }
+
+  db.books.push({
+    id: Date.now(),
+    title, author, total, current, philosophy,
+    finished: current === total,
+    completedAt: current === total ? todayKey() : null
+  });
+
+  document.getElementById('book-title').value = '';
+  document.getElementById('book-author').value = '';
+  document.getElementById('book-total').value = '';
+  document.getElementById('book-current').value = '';
+  document.getElementById('book-philosophy').checked = false;
+  save();
+  toast('Book added');
+}
+
+function renderBooks(){
+  const active = db.books.filter(b => !b.finished);
+  const finished = db.books.filter(b => b.finished);
+  const safe = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  document.getElementById('active-books').innerHTML = active.length
+    ? active.map(b => `
+      <div class="log">
+        <div>
+          <b>${safe(b.title)}</b>
+          <small>${safe(b.author)}${b.philosophy ? ' · Philosophy' : ''}</small>
+          <small>${b.current} / ${b.total} pages · ${Math.round(b.current/b.total*100)}%</small>
+          <input type="number" min="0" max="${b.total}" value="${b.current}" aria-label="Current page" onchange="updateBook(${b.id},this.value)">
+          <button onclick="finishBook(${b.id})">Mark finished</button>
+        </div>
+      </div>`).join('')
+    : '<p class="muted">No books currently in progress. Add one above.</p>';
+
+  document.getElementById('finished-books').innerHTML = finished.length
+    ? finished.map(b => `
+      <div class="log">
+        <div>
+          <b>${safe(b.title)}</b>
+          <small>${safe(b.author)} · ${b.total} pages</small>
+          <small>Finished ${safe(b.completedAt || '2027')}${b.philosophy ? ' · Philosophy' : ''}</small>
+        </div>
+      </div>`).join('')
+    : '<p class="muted">Your finished books will appear here.</p>';
+
+  const total = finished.length;
+  const philosophy = finished.filter(b => b.philosophy).length;
+  document.getElementById('book-progress').innerHTML = `
+    <p><b>${total} / 15 books completed</b></p>
+    <div class="progress"><div style="width:${Math.min(100,total/15*100)}%"></div></div>
+    <p><b>${philosophy} / 4 philosophy books completed</b></p>
+    <div class="progress"><div style="width:${Math.min(100,philosophy/4*100)}%"></div></div>
+  `;
+}
+
+function updateBook(id,value){
+  const b = db.books.find(x => x.id === id);
+  if(!b) return;
+  const page = Number(value);
+  if(!Number.isInteger(page) || page < 0 || page > b.total){
+    toast('Enter a page between 0 and '+b.total);
+    renderBooks();
+    return;
+  }
+  b.current = page;
+  if(page === b.total){
+    b.finished = true;
+    b.completedAt = todayKey();
+  }
+  save();
+}
+
+function finishBook(id){
+  const b = db.books.find(x => x.id === id);
+  if(!b) return;
+  b.current = b.total;
+  b.finished = true;
+  b.completedAt = todayKey();
+  save();
+  toast('Book completed!');
+}
+function renderAll(){let now=new Date(),key=todayKey(),d=dayData(key),wk=currentWeekSessions(),wd=workoutDayForDate(now);today.textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});dateText.textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});weekWorkouts.textContent=wk.filter(s=>s.type!=='friday').length+'/3 + run';totalMiles.textContent=db.runs.reduce((a,r)=>a+r.distance,0).toFixed(1);pagesTotal.textContent=Object.values(db.days).reduce((a,x)=>a+(+x.pages||0),0);phoneDays.textContent=Object.values(db.days).filter(x=>x.phone!==null&&x.phone<90).length;todayWorkout.textContent=d.workout?'Completed':(wd?'Not yet':'Rest day');todayPages.textContent=d.pages||0;todayPhone.textContent=d.phone===null?'—':d.phone+' min';todayYoutube.textContent=d.youtube||0;let pct=[d.workout,d.pages>=5,d.phone!==null&&d.phone<90,(d.youtube||0)>0].filter(Boolean).length*25;dailyPct.textContent=pct+'%';dailyBar.style.width=pct+'%';dayStatus.textContent=pct===100?'All daily goals met':"Today's progress";pagesInput.value=d.pages||0;phoneInput.value=d.phone??'';renderWeek();renderWorkoutHistory();renderYT();renderCalendar();renderAnalytics();renderBooks()}
 function renderWeek(){let dates=weekDates();weekStrip.innerHTML=dates.map(x=>{let type=workoutDayForDate(x),done=type==='friday'?db.runs.some(r=>r.date===dateKey(x)):type?db.sessions.some(s=>s.date===dateKey(x)&&s.type===type):false;return `<div class="weekday ${done?'done':''}"><span>${x.toLocaleDateString(undefined,{weekday:'short'}).toUpperCase()}</span><strong>${x.getDate()}</strong>${done?'✓':type?'•':'–'}</div>`}).join('')}
 function renderWorkoutHistory(){runHistory.innerHTML=db.runs.length?db.runs.slice().reverse().slice(0,8).map(r=>`<div class="log"><div><b>${r.distance} mi · ${fmtPace(r.pace)}/mi</b><small>${r.date} · ${r.effort}</small></div><span class="muted">${Math.floor(r.seconds/60)}:${String(r.seconds%60).padStart(2,'0')}</span></div>`).join(''):'<span class="muted">No runs logged yet.</span>'}
 function renderCalendar(){let inp=calendarMonth;if(!inp.value)inp.value='2027-01';let [y,m]=inp.value.split('-').map(Number);let first=new Date(y,m-1,1),offset=first.getDay(),days=new Date(y,m,0).getDate();calendarGrid.innerHTML=Array(offset).fill('<div></div>').join('')+Array.from({length:days},(_,i)=>{let k=todayKey(new Date(y,m-1,i+1)),d=db.days[k];let score=d?[(d.workout),d.pages>=5,d.phone!==null&&d.phone<90,(d.youtube||0)>0].filter(Boolean).length:0;return `<div class="weekday ${score===4?'done':score?'':' '}" title="${score}/4 goals">${i+1}<strong>${score?score+'/4':'·'}</strong></div>`}).join('')}
