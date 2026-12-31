@@ -77,11 +77,13 @@
       <label>Book title
         <input id="book-title" placeholder="Enter book title">
       </label>
+      <button class="primary" type="button" id="find-book-details" onclick="lookupBook()">Find book details</button>
+      <p class="muted" id="book-lookup-status" style="grid-column:1/-1" aria-live="polite">Enter a title and find its author and page count automatically.</p>
       <label>Author
-        <input id="book-author" placeholder="Enter author">
+        <input id="book-author" placeholder="Filled automatically">
       </label>
       <label>Total pages
-        <input id="book-total" type="number" min="1" placeholder="Total pages">
+        <input id="book-total" type="number" min="1" placeholder="Filled automatically">
       </label>
       <label>Current page
         <input id="book-current" type="number" min="0" placeholder="0">
@@ -162,6 +164,42 @@ document.getElementById('saveYtStats').onclick=()=>{db.yt.subs=+subsInput.value|
 // BOOK TRACKER
 db.books = db.books || [];
 
+async function lookupBook(){
+  const titleInput=document.getElementById('book-title');
+  const status=document.getElementById('book-lookup-status');
+  const button=document.getElementById('find-book-details');
+  const title=titleInput.value.trim();
+  if(!title){status.textContent='Enter a book title first.';return;}
+  button.disabled=true;
+  status.textContent='Looking up book details...';
+  try{
+    const url='https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent('intitle:'+title)+'&maxResults=10';
+    const response=await fetch(url);
+    if(!response.ok) throw new Error('Lookup unavailable');
+    const data=await response.json();
+    const items=data.items||[];
+    const normalize=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+    const match=items.find(item=>normalize(item.volumeInfo?.title)===normalize(title))||items[0];
+    if(!match){status.textContent='No match found. You can enter the details manually.';return;}
+    const info=match.volumeInfo||{};
+    if(info.title) titleInput.value=info.title;
+    document.getElementById('book-author').value=(info.authors||[]).join(', ');
+    const pages=document.getElementById('book-total');
+    if(Number.isInteger(info.pageCount)&&info.pageCount>0){
+      pages.value=info.pageCount;
+      pages.readOnly=true;
+    }else{
+      pages.value='';
+      pages.readOnly=false;
+      status.textContent='Found the book, but no page count was listed. Please enter it manually.';
+      return;
+    }
+    status.textContent='Book details found. Check them, then enter your current page.';
+  }catch(error){
+    status.textContent='Could not look up details right now. You can enter them manually.';
+  }finally{button.disabled=false;}
+}
+
 function addBook(){
   const title = document.getElementById('book-title').value.trim();
   const author = document.getElementById('book-author').value.trim();
@@ -188,6 +226,8 @@ function addBook(){
   document.getElementById('book-title').value = '';
   document.getElementById('book-author').value = '';
   document.getElementById('book-total').value = '';
+  document.getElementById('book-total').readOnly = false;
+  document.getElementById('book-lookup-status').textContent = 'Enter a title and find its author and page count automatically.';
   document.getElementById('book-current').value = '';
   document.getElementById('book-philosophy').checked = false;
   save();
