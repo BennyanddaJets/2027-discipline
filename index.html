@@ -174,7 +174,7 @@ document.getElementById('savePhone').onclick=()=>{let v=phoneInput.value;if(v===
 document.getElementById('resetToday').onclick=()=>{if(confirm('Reset today’s habit entries?')){db.days[todayKey()]={pages:0,phone:null,youtube:0,workout:false};save()}};
 const milestones=['Create channel and branding','Choose and test AI video workflow','Publish first video','Publish 5 videos','Publish 10 videos','Review analytics and improve format'];
 function renderYT(){ytMilestones.innerHTML=milestones.map((m,i)=>`<label class="exercise"><input type="checkbox" data-yt="${i}" ${db.yt.milestones[i]?'checked':''}><span><b>${m}</b></span><span></span></label>`).join('');document.querySelectorAll('[data-yt]').forEach(e=>e.onchange=()=>{db.yt.milestones[+e.dataset.yt]=e.checked;save()});subsInput.value=db.yt.subs||0;viewsInput.value=db.yt.views||0;ytNotes.value=db.yt.notes||'';let n=db.yt.milestones.filter(Boolean).length;ytProgress.style.width=(n/6*100)+'%';ytProgressText.textContent=n+' of 6 milestones complete'}
-document.getElementById('saveYtStats').onclick=()=>{db.yt.subs=+subsInput.value||0;db.yt.views=+viewsInput.value||0;save();toast('Channel stats saved')};document.getElementById('saveYtNotes').onclick=()=>{db.yt.notes=ytNotes.value;save();toast('Notes saved')};
+document.getElementById('saveYtStats').onclick=()=>{db.yt.history=db.yt.history||[];db.yt.subs=+subsInput.value||0;db.yt.views=+viewsInput.value||0;db.yt.history.unshift({date:todayKey(),subs:db.yt.subs});save();toast('Channel stats saved')};document.getElementById('saveYtNotes').onclick=()=>{db.yt.notes=ytNotes.value;save();toast('Notes saved')};
 // BOOK TRACKER
 db.books = db.books || [];
 
@@ -634,7 +634,7 @@ function goalValue(g){
  return goalCount(g)+" experiences logged";
 }
 function goalHistory(id,msg){db.goals[id].history.unshift({date:todayKey(),message:msg});db.goals[id].history=db.goals[id].history.slice(0,200)}
-function goalCard(g){return '<button class="goal-card" onclick="openGoal(&#39;'+g.id+'&#39;)">'+g.icon+' <b>'+g.title+'</b><strong>'+goalValue(g)+'</strong><div class="progressline"><span style="width:'+goalPercent(g)+'%"></span></div><small>'+Math.round(goalPercent(g))+'% complete</small></button>'}
+function goalCard(g){return '<button class="goal-card" onclick="showTab(&quot;goals&quot;);openGoal(&quot;'+g.id+'&quot;)">'+g.icon+' <b>'+g.title+'</b><strong>'+goalValue(g)+'</strong><div class="progressline"><span style="width:'+goalPercent(g)+'%"></span></div><small>'+Math.round(goalPercent(g))+'% complete</small></button>'}
 function renderGoalDashboard(){
  ensureGoals();
  let cards=GOAL_DEFS.map(goalCard).join("");
@@ -669,7 +669,19 @@ function renderGoalPanel(){
   document.querySelectorAll("[data-goal-check]").forEach(e=>e.onchange=()=>{let t=s.tasks[+e.dataset.goalCheck];t.done=e.checked;goalHistory(g.id,(e.checked?"Completed: ":"Reopened: ")+t.text);save();renderGoalPanel()});
   bindGoalLogger(g);
  }
- if(activeGoalTab==="history")p.innerHTML='<div class="card"><h3>History</h3>'+(s.history.length?s.history.map(x=>'<div class="goal-milestone"><span>'+safeGoal(x.message)+'</span><small>'+x.date+'</small></div>').join(""):"No history yet. Updates will appear here as you work.")+'</div>';
+ if(activeGoalTab==="history"){let entries=goalHistoryEntries(g);p.innerHTML='<div class="card"><h3>History</h3>'+(entries.length?entries.map(x=>'<div class="goal-milestone"><span>'+safeGoal(x.message)+'</span><small>'+x.date+'</small></div>').join(""):"No history yet. Updates will appear here as you work.")+'</div>'}
+}
+
+function goalHistoryEntries(g){
+ let rows=db.goals[g.id].history.slice();
+ const add=(date,message)=>{if(date)rows.push({date,message})};
+ if(g.id==="books"||g.id==="philosophy")db.books.filter(b=>b.finished&&(g.id==="books"||b.philosophy)).forEach(b=>add(b.completedAt||"2027-12-31","Finished "+b.title));
+ if(g.id==="fitness"){db.sessions.forEach(x=>add(x.date,"Workout: "+x.title));db.runs.forEach(x=>add(x.date,"Ran "+x.distance+" miles"))}
+ if(g.id==="volunteering")db.volunteerHours.forEach(x=>add(x.date,"Volunteered "+x.hours+" hours"+(x.note?" · "+x.note:"")));
+ if(g.id==="learning")db.learningProjects.filter(x=>x.done).forEach(x=>add(x.date,"Completed learning project: "+x.name));
+ if(g.id==="experiences")db.experiences.forEach(x=>add(x.date,"Experience: "+x.name));
+ if(g.id==="casefile"&&db.yt.history)db.yt.history.forEach(x=>add(x.date,"Subscriber update: "+x.subs.toLocaleString()));
+ return rows.sort((a,b)=>b.date.localeCompare(a.date));
 }
 function milestoneRow(g,m){
  let n=Number((m[1].match(/\\d+/)||[])[0]||999),done=false;
