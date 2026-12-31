@@ -639,7 +639,7 @@ function renderGoalDashboard(){
  ensureGoals();
  let cards=GOAL_DEFS.map(goalCard).join("");
  document.getElementById("homeGoalGrid").innerHTML=cards;document.getElementById("goalGrid").innerHTML=cards;
- let ym=todayKey().slice(0,7),events=GOAL_DEFS.flatMap(g=>db.goals[g.id].history.filter(x=>x.date.startsWith(ym)).map(x=>g.title+": "+x.message));
+ let ym=document.getElementById("homeCalendarMonth").value||"2027-01",events=GOAL_DEFS.flatMap(g=>goalHistoryEntries(g).filter(x=>x.date.startsWith(ym)).map(x=>g.title+": "+x.message));
  document.getElementById("homeMonthlyReport").innerHTML="<b>"+new Date().toLocaleDateString(undefined,{month:"long",year:"numeric"})+"</b><p>"+events.length+" goal updates recorded.</p>"+(events.length?events.slice(0,5).map(x=>"<div>• "+safeGoal(x)+"</div>").join(""):"Updates will appear here as you complete tasks and log progress.");
  let ms=GOAL_DEFS.flatMap(g=>g.milestones.map(m=>({g,when:m[0],text:m[1]}))).filter(x=>x.when>=todayKey()).sort((a,b)=>a.when.localeCompare(b.when)).slice(0,5);
  document.getElementById("homeUpcoming").innerHTML=ms.map(x=>'<div class="goal-milestone"><span><b>'+x.g.title+'</b><small class="muted" style="display:block">'+x.text+'</small></span><small>'+x.when+'</small></div>').join("")||"No upcoming milestones.";
@@ -686,6 +686,7 @@ function goalHistoryEntries(g){
 function milestoneRow(g,m){
  let n=Number((m[1].match(/\\d+/)||[])[0]||999),done=false;
  if(["books","philosophy","casefile","volunteering","learning"].includes(g.id))done=goalCount(g)>=n;
+ if(g.id==="fitness"){let idx=g.milestones.findIndex(x=>x[0]===m[0])+1;done=goalCount(g)>=idx*39;if(idx===4)done=done&&db.runs.some(x=>x.distance>=5)}
  let overdue=!done&&m[0]<todayKey();
  return '<div class="goal-milestone"><span><b>'+m[1]+'</b><small class="muted" style="display:block">'+m[0]+'</small></span><span class="goal-status '+(done?"complete":overdue?"overdue":"")+'">'+(done?"Complete":overdue?"Overdue":"Upcoming")+'</span></div>';
 }
