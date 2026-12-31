@@ -647,7 +647,7 @@ function goalValue(g){
  return goalCount(g)+" experiences logged";
 }
 function goalHistory(id,msg){db.goals[id].history.unshift({date:todayKey(),message:msg});db.goals[id].history=db.goals[id].history.slice(0,200)}
-function goalCard(g){return '<button class="goal-card" onclick="openGoal(\\''+g.id+'\\')">'+g.icon+' <b>'+g.title+'</b><strong>'+goalValue(g)+'</strong><div class="progressline"><span style="width:'+goalPercent(g)+'%"></span></div><small>'+Math.round(goalPercent(g))+'% complete</small></button>'}
+function goalCard(g){return '<button class="goal-card" onclick="openGoal(&#39;'+g.id+'&#39;)">'+g.icon+' <b>'+g.title+'</b><strong>'+goalValue(g)+'</strong><div class="progressline"><span style="width:'+goalPercent(g)+'%"></span></div><small>'+Math.round(goalPercent(g))+'% complete</small></button>'}
 function renderGoalDashboard(){
  ensureGoals();
  let cards=GOAL_DEFS.map(goalCard).join("");
@@ -678,7 +678,7 @@ function renderGoalPanel(){
   document.querySelectorAll("[data-plan-delete]").forEach(e=>e.onclick=()=>{s.tasks.splice(+e.dataset.planDelete,1);goalHistory(g.id,"Removed a plan step");save();renderGoalPanel()});
  }
  if(activeGoalTab==="checklist"){
-  p.innerHTML='<div class="card"><h3>Checklist</h3>'+s.tasks.map((t,i)=>'<label class="goal-task '+(t.done?"done":"")+'"><input type="checkbox" data-goal-check="'+i+'" '+(t.done?"checked":"")+'><span>'+safeGoal(t.text)+'</span></label></div>'+goalLogger(g);
+   p.innerHTML='<div class="card"><h3>Checklist</h3>'+s.tasks.map((t,i)=>'<label class="goal-task '+(t.done?"done":"")+'"><input type="checkbox" data-goal-check="'+i+'" '+(t.done?"checked":"")+'><span>'+safeGoal(t.text)+'</span></label>').join("")+'</div>'+goalLogger(g);
   document.querySelectorAll("[data-goal-check]").forEach(e=>e.onchange=()=>{let t=s.tasks[+e.dataset.goalCheck];t.done=e.checked;goalHistory(g.id,(e.checked?"Completed: ":"Reopened: ")+t.text);save();renderGoalPanel()});
   bindGoalLogger(g);
  }
@@ -694,9 +694,9 @@ function goalLogger(g){
  if(g.id==="volunteering")return '<div class="card" style="margin-top:12px"><h3>Log volunteer hours</h3><div class="row"><input id="volHours" type="number" min=".25" step=".25" placeholder="Hours"><input id="volNote" placeholder="Activity"></div><button class="btn primary" id="saveVol">Save hours</button><p class="muted">Total: '+goalValue(g)+'</p></div>';
  if(g.id==="learning")return '<div class="card" style="margin-top:12px"><h3>Learning projects</h3><div class="row"><input id="learnName" placeholder="Project or topic"><button class="btn primary" id="addLearn" style="flex:0 0 auto">Add</button></div>'+db.learningProjects.map((x,i)=>'<label class="goal-task"><input type="checkbox" data-learn="'+i+'" '+(x.done?"checked":"")+'><span>'+safeGoal(x.name)+'</span></label>').join("")+'</div>';
  if(g.id==="experiences")return '<div class="card" style="margin-top:12px"><h3>Experience journal</h3><input id="experienceName" placeholder="What did you do?"><textarea id="experienceNote" placeholder="Why was it meaningful?"></textarea><button class="btn primary" id="addExperience">Save experience</button>'+db.experiences.map(x=>'<div class="goal-milestone"><span><b>'+safeGoal(x.name)+'</b><small class="muted" style="display:block">'+safeGoal(x.note)+'</small></span><small>'+x.date+'</small></div>').join("")+'</div>';
- if(g.id==="books"||g.id==="philosophy")return '<div class="card" style="margin-top:12px"><p>Use the Books tab to add titles, update pages, and archive completed books. Mark philosophy titles in their category.</p><button class="btn" onclick="showTab(\\'books\\')">Open Books</button></div>';
- if(g.id==="casefile")return '<div class="card" style="margin-top:12px"><p>Update subscriber totals in the YouTube tab. Milestones update from those numbers.</p><button class="btn" onclick="showTab(\\'youtube\\')">Open YouTube tracker</button></div>';
- return '<div class="card" style="margin-top:12px"><p>Use the existing workout and running trackers. Saved sessions contribute to this goal.</p><button class="btn" onclick="showTab(\\'workout\\')">Workouts</button> <button class="btn" onclick="showTab(\\'running\\')">Running</button></div>';
+ if(g.id==="books"||g.id==="philosophy")return '<div class="card" style="margin-top:12px"><p>Use the Books tab to add titles, update pages, and archive completed books. Mark philosophy titles in their category.</p><button class="btn" onclick="showTab(&#39;books&#39;)">Open Books</button></div>';
+ if(g.id==="casefile")return '<div class="card" style="margin-top:12px"><p>Update subscriber totals in the YouTube tab. Milestones update from those numbers.</p><button class="btn" onclick="showTab(&#39;youtube&#39;)">Open YouTube tracker</button></div>';
+ return '<div class="card" style="margin-top:12px"><p>Use the existing workout and running trackers. Saved sessions contribute to this goal.</p><button class="btn" onclick="showTab(&#39;workout&#39;)">Workouts</button> <button class="btn" onclick="showTab(&#39;running&#39;)">Running</button></div>';
 }
 function bindGoalLogger(g){
  if(g.id==="volunteering")document.getElementById("saveVol").onclick=()=>{let hours=+document.getElementById("volHours").value,note=document.getElementById("volNote").value.trim();if(!(hours>0)){toast("Enter hours first");return}db.volunteerHours.push({date:todayKey(),hours,note});goalHistory(g.id,"Logged "+hours+" volunteer hours");save();renderGoalPanel();toast("Hours saved")};
@@ -706,7 +706,7 @@ function bindGoalLogger(g){
 function renderHomeCalendar(){
  let input=document.getElementById("homeCalendarMonth");if(!input)return;
  let [y,m]=input.value.split("-").map(Number),offset=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate(),out=Array(offset).fill("<div></div>");
- for(let n=1;n<=days;n++){let k=todayKey(new Date(y,m-1,n)),d=db.days[k]||{},score=[d.workout,d.pages>=5,d.phone!==null&&d.phone!==undefined&&d.phone<90,(d.youtube||0)>0].filter(Boolean).length,other=db.sessions.some(x=>x.date===k)||db.runs.some(x=>x.date===k)||(db.volunteerHours||[]).some(x=>x.date===k)||(db.experiences||[]).some(x=>x.date===k),cls=score===4?"full":score||other?"some":"";out.push('<button class="home-day '+cls+' '+(k===todayKey()?"today":"")+'" onclick="showDaySummary(\\''+k+'\\')"><strong>'+n+'</strong>'+(score||other?"•":"")+'</button>')}
+ for(let n=1;n<=days;n++){let k=todayKey(new Date(y,m-1,n)),d=db.days[k]||{},score=[d.workout,d.pages>=5,d.phone!==null&&d.phone!==undefined&&d.phone<90,(d.youtube||0)>0].filter(Boolean).length,other=db.sessions.some(x=>x.date===k)||db.runs.some(x=>x.date===k)||(db.volunteerHours||[]).some(x=>x.date===k)||(db.experiences||[]).some(x=>x.date===k),cls=score===4?"full":score||other?"some":"";out.push('<button class="home-day '+cls+' '+(k===todayKey()?"today":"")+'" onclick="showDaySummary(&#39;'+k+'&#39;)"><strong>'+n+'</strong>'+(score||other?"•":"")+'</button>')}
  document.getElementById("homeCalendarGrid").innerHTML=out.join("");
 }
 function showDaySummary(k){let d=db.days[k]||{},items=[];if(d.pages)items.push(d.pages+" pages read");if(d.phone!==null&&d.phone!==undefined)items.push(d.phone+" phone minutes");if(d.workout)items.push("Workout habit completed");let s=db.sessions.filter(x=>x.date===k);if(s.length)items.push(s.length+" workout session(s)");let r=db.runs.filter(x=>x.date===k);if(r.length)items.push(r.map(x=>x.distance+" mile run").join(", "));let v=(db.volunteerHours||[]).filter(x=>x.date===k);if(v.length)items.push(v.reduce((a,x)=>a+x.hours,0)+" volunteer hours");alert(k+"\\n"+(items.join("\\n")||"No progress logged."))}
