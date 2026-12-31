@@ -26,7 +26,7 @@
   </div>
 <div class="row">
   <button class="btn" id="syncButton" disabled>Sync now</button>
-  <button class="btn primary" id="loadCloudButton" disabled>Load from Cloud</button>
+  <button class="btn primary" id="loadCloudButton" disabled>Refresh from Cloud</button>
   <button class="btn danger" id="signOutButton" hidden>Sign out</button>
 </div>
 </section>
@@ -473,20 +473,11 @@ async function loadCloudData() {
       const cloudData = data.data;
 
       if (JSON.stringify(db) !== JSON.stringify(cloudData)) {
-        const useCloud = confirm(
-          'A cloud backup exists. Press OK to load it onto this device. Press Cancel to upload this device’s current data instead.'
-        );
-
-        if (useCloud) {
-          db = cloudData;
-          localStorage.setItem(KEY, JSON.stringify(db));
-          renderAll();
-          authStatus.textContent = 'Cloud backup loaded successfully!';
-        } else {
-          loadingCloud = false;
-          await syncToCloud(false);
-          return;
-        }
+        db = cloudData;
+        ensureGoals();
+        localStorage.setItem(KEY, JSON.stringify(db));
+        renderAll();
+        authStatus.textContent = 'Cloud backup loaded automatically.';
       } else {
         authStatus.textContent = 'Your device matches your cloud backup.';
       }
@@ -503,10 +494,6 @@ async function loadCloudData() {
 }
 async function loadCloudNow() {
   if (!currentUser || loadingCloud) return;
-
-  if (!confirm('This will replace this device’s progress with your computer’s cloud backup. Continue?')) {
-    return;
-  }
 
   loadingCloud = true;
   loadCloudButton.disabled = true;
