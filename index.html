@@ -89,9 +89,11 @@
         <input id="book-current" type="number" min="0" placeholder="0">
       </label>
     </div>
-    <label class="check-row">
-      <input id="book-philosophy" type="checkbox">
-      Philosophy book
+    <label style="display:block;margin:14px 0 12px;max-width:260px">Reading category
+      <select id="book-philosophy">
+        <option value="false">Regular book</option>
+        <option value="true">Philosophy book</option>
+      </select>
     </label>
     <button class="primary" onclick="addBook()">Add to reading list</button>
   </div>
@@ -179,19 +181,39 @@ function searchBooks(){
   status.textContent='Searching books...';
   bookSearchTimer=setTimeout(async()=>{
     try{
-      const url='https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(query)+'&maxResults=8&printType=books';
-      const response=await fetch(url);
-      if(!response.ok) throw new Error('Search unavailable');
-      const data=await response.json();
-      bookSearchResults=data.items||[];
-      results.innerHTML='';
-      if(!bookSearchResults.length){status.textContent='No books found. You can still enter the details manually.';return;}
+      let normalized=[];
+      try{
+        const googleUrl='https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(query)+'&maxResults=8&printType=books';
+        const googleResponse=await fetch(googleUrl);
+        if(googleResponse.ok){
+          const googleData=await googleResponse.json();
+          normalized=(googleData.items||[]).map(item=>{
+            const v=item.volumeInfo||{};
+            return {volumeInfo:{title:v.title||'',authors:v.authors||[],pageCount:v.pageCount||null}};
+          });
+        }
+      }catch(googleError){/* Try the second catalogue below. */}
+      if(!normalized.length){
+        const openUrl='https://openlibrary.org/search.json?title='+encodeURIComponent(query)+'&limit=8&fields=title,author_name,number_of_pages_median';
+        const openResponse=await fetch(openUrl);
+        if(!openResponse.ok) throw new Error('Both book catalogues unavailable');
+        const openData=await openResponse.json();
+        normalized=(openData.docs||[]).map(item=>({
+          volumeInfo:{
+            title:item.title||'',
+            authors:item.author_name||[],
+            pageCount:item.number_of_pages_median||null
+          }
+        }));
+      }
+      bookSearchResults=normalized;
+      if(!bookSearchResults.length){status.textContent='No matching books found. Try a different title.';return;}
       bookSearchResults.forEach((item,index)=>{
         const info=item.volumeInfo||{};
         const option=document.createElement('button');
         option.type='button';
         option.className='exercise';
-        option.style.cssText='display:block;width:100%;text-align:left;margin:6px 0;padding:12px;cursor:pointer';
+        option.style.cssText='display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;margin:6px 0;padding:12px 14px;cursor:pointer';
         const title=document.createElement('b');
         title.textContent=info.title||'Untitled book';
         const details=document.createElement('small');
@@ -203,8 +225,10 @@ function searchBooks(){
         results.appendChild(option);
       });
       results.style.display='block';
-      status.textContent='Choose the correct title and edition below.';
-    }catch(error){status.textContent='Book search is unavailable right now. You can enter the details manually.';}
+      status.textContent='Select your book from the results.';
+    }catch(error){
+      status.textContent='Book catalogues could not be reached. Check your connection and try again.';
+    }
   },350);
 }
 
@@ -226,7 +250,7 @@ function addBook(){
   const author = document.getElementById('book-author').value.trim();
   const total = Number(document.getElementById('book-total').value);
   const current = Number(document.getElementById('book-current').value);
-  const philosophy = document.getElementById('book-philosophy').checked;
+  const philosophy = document.getElementById('book-philosophy').value === 'true';
 
   if(!title || !author || !Number.isInteger(total) || total < 1){
     toast('Enter a title, author and valid page count');
@@ -252,7 +276,7 @@ function addBook(){
   document.getElementById('book-search-results').innerHTML = '';
   document.getElementById('book-search-results').style.display = 'none';
   document.getElementById('book-current').value = '';
-  document.getElementById('book-philosophy').checked = false;
+  document.getElementById('book-philosophy').value = 'false';
   save();
   toast('Book added');
 }
